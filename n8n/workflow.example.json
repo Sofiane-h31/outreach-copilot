@@ -1,0 +1,240 @@
+{
+  "name": "Outreach Copilot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake"
+      },
+      "name": "Webhook (incoming lead)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://agent:8000/enrich",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "name": "Enrich",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://agent:8000/score",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "name": "Score ICP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{ $json.decision }}", "value2": "qualify" }
+          ]
+        }
+      },
+      "name": "Qualified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {},
+      "name": "Archive (rejected)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1120, 440]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://agent:8000/outreach",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "name": "Draft outreach",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "#outreach-approvals", "mode": "name" },
+        "text": "=*New outreach draft for {{ $('Score ICP').item.json.company }}* (score {{ $('Score ICP').item.json.score }})\n\n*Subject:* {{ $json.subject }}\n\n{{ $json.body }}\n\n_Reason:_ {{ $('Score ICP').item.json.reason }}\n\n✅ Approve: {{ $execution.resumeUrl }}?action=approve\n✏️ Edit: {{ $execution.resumeUrl }}?action=edit\n❌ Reject: {{ $execution.resumeUrl }}?action=reject",
+        "otherOptions": {}
+      },
+      "name": "Slack: send draft for approval",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "name": "Wait for approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1560, 200],
+      "webhookId": "outreach-approval"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{ $json.query.action }}", "value2": "approve" }
+          ]
+        }
+      },
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1780, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{ $json.query.action }}", "value2": "edit" }
+          ]
+        }
+      },
+      "name": "Edit requested?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [2000, 320]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Score ICP').item.json.email }}",
+        "subject": "={{ $('Draft outreach').item.json.subject }}",
+        "message": "={{ $('Draft outreach').item.json.body }}",
+        "options": {}
+      },
+      "name": "Send email (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2000, 120]
+    },
+    {
+      "parameters": {},
+      "name": "Skip send (rejected)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [2220, 420]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "", "mode": "id" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "name": "Log (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [2220, 120]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "daysInterval": 3 }]
+        }
+      },
+      "name": "Schedule: follow-up cron",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 640]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": { "__rl": true, "value": "", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "", "mode": "id" },
+        "options": {}
+      },
+      "name": "Find leads awaiting reply (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [460, 640]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://agent:8000/followup",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "name": "Generate follow-up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 640]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Find leads awaiting reply (Google Sheets)').item.json.email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {}
+      },
+      "name": "Send follow-up (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [900, 640]
+    }
+  ],
+  "connections": {
+    "Webhook (incoming lead)": { "main": [[{ "node": "Enrich", "type": "main", "index": 0 }]] },
+    "Enrich": { "main": [[{ "node": "Score ICP", "type": "main", "index": 0 }]] },
+    "Score ICP": { "main": [[{ "node": "Qualified?", "type": "main", "index": 0 }]] },
+    "Qualified?": {
+      "main": [
+        [{ "node": "Draft outreach", "type": "main", "index": 0 }],
+        [{ "node": "Archive (rejected)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Draft outreach": { "main": [[{ "node": "Slack: send draft for approval", "type": "main", "index": 0 }]] },
+    "Slack: send draft for approval": { "main": [[{ "node": "Wait for approval", "type": "main", "index": 0 }]] },
+    "Wait for approval": { "main": [[{ "node": "Approved?", "type": "main", "index": 0 }]] },
+    "Approved?": {
+      "main": [
+        [{ "node": "Send email (Gmail)", "type": "main", "index": 0 }],
+        [{ "node": "Edit requested?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Edit requested?": {
+      "main": [
+        [{ "node": "Draft outreach", "type": "main", "index": 0 }],
+        [{ "node": "Skip send (rejected)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send email (Gmail)": { "main": [[{ "node": "Log (Google Sheets)", "type": "main", "index": 0 }]] },
+    "Schedule: follow-up cron": { "main": [[{ "node": "Find leads awaiting reply (Google Sheets)", "type": "main", "index": 0 }]] },
+    "Find leads awaiting reply (Google Sheets)": { "main": [[{ "node": "Generate follow-up", "type": "main", "index": 0 }]] },
+    "Generate follow-up": { "main": [[{ "node": "Send follow-up (Gmail)", "type": "main", "index": 0 }]] }
+  }
+}

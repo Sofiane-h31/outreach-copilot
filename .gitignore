@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+.qdrant_local/
+data/knowledge_base/*.md
+!data/knowledge_base/example.md

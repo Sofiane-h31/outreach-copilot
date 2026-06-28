@@ -1,0 +1,13 @@
+# Extra dependencies for a fully local, free stack (e.g. on a GPU box / L40S).
+# Install on top of requirements.txt:  pip install -r requirements.txt -r requirements-local.txt
+#
+# Local embeddings (sentence-transformers, runs on CUDA when available):
+langchain-huggingface>=0.1
+sentence-transformers>=3.0
+#
+# torch is pulled in by sentence-transformers. For GPU, install the CUDA build that
+# matches your server FIRST (see https://pytorch.org/get-started/locally/), e.g.:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+#
+# The chat model is served separately by an OpenAI-compatible runtime (Ollama or vLLM)
+# and reached via LLM_BASE_URL — no extra Python package needed for it.
