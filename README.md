@@ -1,7 +1,7 @@
 # Outreach Copilot
 
 > AI automation pipeline: from a raw lead list to a personalized, qualified,
-> **human-validated** outreach email — fully orchestrated.
+> **human-validated** outreach email - fully orchestrated.
 
 A lead comes in (CSV, form, API). The pipeline enriches it, scores it against an
 ideal customer profile (ICP), retrieves the right selling points via **RAG**, drafts
@@ -17,11 +17,11 @@ orchestration, RAG, structured outputs, integrations, and a human in the loop.
 Most "lead gen" automations boil down to scraping + an email template.
 This one adds the pieces clients actually pay for:
 
-- **Smart qualification** — an agent scores each lead and explains *why*.
-- **RAG-powered personalization** — emails draw on a real knowledge base
+- **Smart qualification** : an agent scores each lead and explains *why*.
+- **RAG-powered personalization** : emails draw on a real knowledge base
   (case studies, talking points, FAQ), not a generic `{{firstName}}`.
-- **Human-in-the-loop** — nothing goes out without a one-click Slack approval.
-- **Observability** — every step is logged, and errors are handled and replayable.
+- **Human-in-the-loop** : nothing goes out without a one-click Slack approval.
+- **Observability** : every step is logged, and errors are handled and replayable.
 
 ## Architecture
 
@@ -66,7 +66,7 @@ Python 3.11 · LangChain · FastAPI · Qdrant · n8n · Docker · Slack · Gmail
 
 ## Status
 
-🚧 Working scaffold — see [`ROADMAP.md`](ROADMAP.md) for the roadmap.
+🚧 Working scaffold : see [`ROADMAP.md`](ROADMAP.md) for the roadmap.
 
 ## License
 
