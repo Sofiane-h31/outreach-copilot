@@ -1,4 +1,4 @@
-# CLAUDE.md
+# Instructions.md
 
 Guidance for working in this repository.
 
